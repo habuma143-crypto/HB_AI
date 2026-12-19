@@ -31,6 +31,12 @@ class _JarvisHomeState extends State<JarvisHome> {
   bool isAwake = false;
   final stt.SpeechToText speech = stt.SpeechToText();
 bool isListening = false;
+  @override
+void initState() {
+  super.initState();
+
+  requestMicPermission();
+}
   Future<void> requestMicPermission() async {
   var status = await Permission.microphone.request();
 
