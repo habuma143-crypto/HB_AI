@@ -1,0 +1,198 @@
+
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const HBAIApp());
+}
+
+class HBAIApp extends StatelessWidget {
+  const HBAIApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'HB AI',
+      theme: ThemeData.dark(),
+      home: const JarvisHome(),
+    );
+  }
+}
+
+class JarvisHome extends StatefulWidget {
+  const JarvisHome({super.key});
+
+  @override
+  State<JarvisHome> createState() => _JarvisHomeState();
+}
+
+class _JarvisHomeState extends State<JarvisHome> {
+  bool isAwake = false;
+  final TextEditingController controller = TextEditingController();
+  final List<String> messages = [];
+
+  void toggleAssistant() {
+    setState(() {
+      isAwake = !isAwake;
+    });
+  }
+
+  void sendMessage() {
+    if (controller.text.trim().isEmpty) return;
+
+    setState(() {
+      messages.add("You: ${controller.text.trim()}");
+      messages.add("HB: AI connection coming soon, sir!");
+      controller.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF050B18),
+      body: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: 30),
+
+            const Text(
+              "H B   A I",
+              style: TextStyle(
+                fontSize: 32,
+                color: Colors.cyanAccent,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 5,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              "YOUR PERSONAL AI ASSISTANT",
+              style: TextStyle(
+                color: Colors.blueGrey,
+                letterSpacing: 2,
+              ),
+            ),
+
+            const SizedBox(height: 45),
+
+            GestureDetector(
+              onTap: toggleAssistant,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 400),
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF09182E),
+                  border: Border.all(
+                    color: isAwake
+                        ? Colors.greenAccent
+                        : Colors.cyanAccent,
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isAwake
+                          ? Colors.greenAccent.withOpacity(0.4)
+                          : Colors.cyanAccent.withOpacity(0.4),
+                      blurRadius: 35,
+                      spreadRadius: 8,
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    isAwake ? "HB" : "AI",
+                    style: const TextStyle(
+                      fontSize: 60,
+                      color: Colors.cyanAccent,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            Text(
+              isAwake ? "HB IS AWAKE" : "HB IS STANDBY",
+              style: TextStyle(
+                color: isAwake
+                    ? Colors.greenAccent
+                    : Colors.cyanAccent,
+                fontSize: 18,
+                letterSpacing: 3,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              "Tap the AI core to activate",
+              style: TextStyle(color: Colors.white54),
+            ),
+
+            const SizedBox(height: 20),
+
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: messages.length,
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      messages[index],
+                      style: const TextStyle(
+                        color: Colors.cyanAccent,
+                        fontSize: 16,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: "Talk to HB...",
+                        hintStyle:
+                            const TextStyle(color: Colors.white54),
+                        filled: true,
+                        fillColor: const Color(0xFF101D30),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  IconButton(
+                    onPressed: sendMessage,
+                    icon: const Icon(
+                      Icons.send,
+                      color: Colors.cyanAccent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
