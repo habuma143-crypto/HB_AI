@@ -72,6 +72,7 @@ void initState() {
 
   setState(() {
     isAwake = true;
+    speak("Yes, I am listening. How can I help you?");
     isListening = false;
   });
 
