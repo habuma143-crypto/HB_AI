@@ -33,7 +33,29 @@ class _JarvisHomeState extends State<JarvisHome> {
 bool isListening = false;
   final TextEditingController controller = TextEditingController();
   final List<String> messages = [];
+void startListening() async {
+  bool available = await speech.initialize();
 
+  if (available) {
+    setState(() {
+      isListening = true;
+    });
+
+    speech.listen(
+      onResult: (result) {
+        String command = result.recognizedWords.toLowerCase();
+
+        if (command.contains("hb")) {
+          setState(() {
+            isAwake = true;
+          });
+
+          speech.stop();
+        }
+      },
+    );
+  }
+}
   void toggleAssistant() {
     setState(() {
       isAwake = !isAwake;
