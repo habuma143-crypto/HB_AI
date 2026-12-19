@@ -12,7 +12,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Fix Flutter project files
+      - name: Fix project files
         run: |
           if [ -f Pubspec.yaml ] && [ ! -f pubspec.yaml ]; then
             mv Pubspec.yaml pubspec.yaml
@@ -25,12 +25,10 @@ jobs:
         with:
           channel: stable
 
-      
       - name: Create Flutter project
-       run: flutter create --project-name HB_AI --platforms=android,windows .
+        run: flutter create --project-name hb_ai --platforms=android,windows .
 
-
-      - name: Setup Main Dart file
+      - name: Setup Main Dart
         run: |
           if [ -f Lid/Main.dart ]; then
             cp Lid/Main.dart lib/main.dart
