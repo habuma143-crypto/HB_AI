@@ -68,61 +68,69 @@ class _JarvisHomeState extends State<JarvisHome> {
     return RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
   }
 
-  Future<void> toggleAssistant() async {
+  
+Future<void> toggleAssistant() async {
+  try {
+    setState(() {
+      messages.add('HB: Button clicked!');
+    });
+
     if (isListening) {
       await speech.stop();
-      if (mounted) {
-        setState(() {
-          isListening = false;
-          isAwake = false;
-        });
-      }
+      setState(() {
+        isListening = false;
+        isAwake = false;
+      });
       return;
     }
+
+    setState(() {
+      messages.add('HB: Checking microphone permission...');
+    });
 
     final permission = await Permission.microphone.request();
 
     if (!permission.isGranted) {
-      if (mounted) {
-        setState(() {
-          messages.add('HB: Microphone permission required!');
-        });
-      }
-      return;
-    }
-
-    if (!speechReady) {
-      speechReady = await speech.initialize(
-        onStatus: (status) {
-          if (mounted && status == 'notListening') {
-            setState(() => isListening = false);
-          }
-        },
-        onError: (error) {
-          debugPrint('Speech error: $error');
-          if (mounted) {
-            setState(() => isListening = false);
-          }
-        },
-      );
-    }
-
-    if (!speechReady) {
-      if (mounted) {
-        setState(() {
-          messages.add('HB: Speech recognition unavailable.');
-        });
-      }
-      return;
-    }
-
-    if (mounted) {
       setState(() {
-        isAwake = true;
-        isListening = true;
-        messages.add('HB: Listening...');
+        messages.add('HB: Microphone permission denied!');
       });
+      return;
     }
+
+    setState(() {
+      messages.add('HB: Microphone permission granted!');
+    });
+
+    speechReady = await speech.initialize(
+      onStatus: (status) {
+        debugPrint('Speech status: $status');
+        if (mounted && status == 'notListening') {
+          setState(() => isListening = false);
+        }
+      },
+      onError: (error) {
+        debugPrint('Speech error: $error');
+        if (mounted) {
+          setState(() {
+            isListening = false;
+            messages.add('HB Error: ${error.errorMsg}');
+          });
+        }
+      },
+    );
+
+    if (!speechReady) {
+      setState(() {
+        messages.add('HB: Speech recognition unavailable!');
+      });
+      return;
+    }
+
+    setState(() {
+      isAwake = true;
+      isListening = true;
+      messages.add('HB: Listening...');
+    });
 
     await speech.listen(
       listenFor: const Duration(seconds: 60),
@@ -133,29 +141,24 @@ class _JarvisHomeState extends State<JarvisHome> {
         final command = result.recognizedWords.trim();
         if (command.isEmpty) return;
 
-        if (mounted) {
-          setState(() {
-            messages.add('You: $command');
-          });
-        }
+        setState(() {
+          messages.add('You: $command');
+        });
 
         if (command.toLowerCase().contains('hb')) {
-          await speak(
-            isTamil(command)
-                ? 'வணக்கம்! நான் கேட்கிறேன்.'
-                : 'Yes, I am listening. How can I help you?',
-            tamil: isTamil(command),
-          );
-
-          if (mounted) {
-            setState(() {
-              isAwake = true;
-            });
-          }
+          await speak('Yes, I am listening.');
         }
       },
     );
+  } catch (e) {
+    if (mounted) {
+      setState(() {
+        isListening = false;
+        messages.add('HB Error: $e');
+      });
+    }
   }
+}
 
   void sendMessage() {
     final text = controller.text.trim();
