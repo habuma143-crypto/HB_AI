@@ -29,6 +29,8 @@ class JarvisHome extends StatefulWidget {
 
 class _JarvisHomeState extends State<JarvisHome> {
   bool isAwake = false;
+  final stt.SpeechToText speech = stt.SpeechToText();
+bool isListening = false;
   final TextEditingController controller = TextEditingController();
   final List<String> messages = [];
 
