@@ -7,7 +7,7 @@ version: 1.0.0+1
 environment:
   sdk: '>=3.3.0 <4.0.0'
 
-dependencies:
+dependencies:flutter_tts: ^4.2.3
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
