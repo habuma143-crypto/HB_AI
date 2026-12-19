@@ -31,113 +31,37 @@ class JarvisHome extends StatefulWidget {
 }
 
 class _JarvisHomeState extends State<JarvisHome> {
-  bool isAwake = false;
-  bool isListening = false;
-
   final stt.SpeechToText speech = stt.SpeechToText();
-  final FlutterTts flutterTts = FlutterTts();
-
-  final TextEditingController controller =
-      TextEditingController();
+  final FlutterTts tts = FlutterTts();
+  final TextEditingController controller = TextEditingController();
 
   final List<String> messages = [];
+
+  bool isAwake = false;
+  bool isListening = false;
+  bool speechReady = false;
 
   @override
   void initState() {
     super.initState();
-    requestMicPermission();
+    setupTts();
   }
 
-  @override
-  void dispose() {
-    controller.dispose();
-    speech.stop();
-    flutterTts.stop();
-    super.dispose();
+  Future<void> setupTts() async {
+    await tts.setLanguage('en-US');
+    await tts.setSpeechRate(0.45);
+    await tts.setVolume(1.0);
   }
 
-  Future<void> requestMicPermission() async {
-    await Permission.microphone.request();
-  }
+  Future<void> speak(String text, {bool tamil = false}) async {
+    await speech.stop();
 
-  Future<void> startListening() async {
-    var permission = await Permission.microphone.status;
-
-    if (!permission.isGranted) {
-      permission = await Permission.microphone.request();
+    if (mounted) {
+      setState(() => isListening = false);
     }
 
-    if (!permission.isGranted) return;
-
-    bool available = await speech.initialize(
-      onStatus: (status) {
-        if (!mounted) return;
-        setState(() {
-          isListening = status == 'listening';
-        });
-      },
-      onError: (error) {
-        debugPrint('Speech error: $error');
-      },
-    );
-
-    if (!available) return;
-
-    setState(() {
-      isAwake = true;
-      isListening = true;
-    });
-
-    speech.listen(
-      listenFor: const Duration(seconds: 30),
-      pauseFor: const Duration(seconds: 3),
-      onResult: (result) async {
-        String command =
-            result.recognizedWords.toLowerCase().trim();
-
-        if (result.finalResult && command.isNotEmpty) {
-          if (mounted) {
-            setState(() {
-              messages.add('You: $command');
-            });
-          }
-
-          if (command.contains('hb')) {
-            await speech.stop();
-
-            if (!mounted) return;
-
-            setState(() {
-              isAwake = true;
-              isListening = false;
-            });
-
-            if (isTamil(command)) {
-              await speak(
-                'வணக்கம்! நான் கேட்கிறேன்.',
-                tamil: true,
-              );
-            } else {
-              await speak(
-                'Yes, I am listening. How can I help you?',
-              );
-            }
-          }
-        }
-      },
-    );
-  }
-
-  Future<void> speak(
-    String text, {
-    bool tamil = false,
-  }) async {
-    await flutterTts.setLanguage(
-      tamil ? 'ta-IN' : 'en-US',
-    );
-
-    await flutterTts.setSpeechRate(0.45);
-    await flutterTts.speak(text);
+    await tts.setLanguage(tamil ? 'ta-IN' : 'en-US');
+    await tts.speak(text);
   }
 
   bool isTamil(String text) {
@@ -147,26 +71,109 @@ class _JarvisHomeState extends State<JarvisHome> {
   Future<void> toggleAssistant() async {
     if (isListening) {
       await speech.stop();
-
-      if (!mounted) return;
-
-      setState(() {
-        isListening = false;
-        isAwake = false;
-      });
-    } else {
-      await startListening();
+      if (mounted) {
+        setState(() {
+          isListening = false;
+          isAwake = false;
+        });
+      }
+      return;
     }
+
+    final permission = await Permission.microphone.request();
+
+    if (!permission.isGranted) {
+      if (mounted) {
+        setState(() {
+          messages.add('HB: Microphone permission required!');
+        });
+      }
+      return;
+    }
+
+    if (!speechReady) {
+      speechReady = await speech.initialize(
+        onStatus: (status) {
+          if (mounted && status == 'notListening') {
+            setState(() => isListening = false);
+          }
+        },
+        onError: (error) {
+          debugPrint('Speech error: $error');
+          if (mounted) {
+            setState(() => isListening = false);
+          }
+        },
+      );
+    }
+
+    if (!speechReady) {
+      if (mounted) {
+        setState(() {
+          messages.add('HB: Speech recognition unavailable.');
+        });
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        isAwake = true;
+        isListening = true;
+        messages.add('HB: Listening...');
+      });
+    }
+
+    await speech.listen(
+      listenFor: const Duration(seconds: 60),
+      pauseFor: const Duration(seconds: 5),
+      onResult: (result) async {
+        if (!result.finalResult) return;
+
+        final command = result.recognizedWords.trim();
+        if (command.isEmpty) return;
+
+        if (mounted) {
+          setState(() {
+            messages.add('You: $command');
+          });
+        }
+
+        if (command.toLowerCase().contains('hb')) {
+          await speak(
+            isTamil(command)
+                ? 'வணக்கம்! நான் கேட்கிறேன்.'
+                : 'Yes, I am listening. How can I help you?',
+            tamil: isTamil(command),
+          );
+
+          if (mounted) {
+            setState(() {
+              isAwake = true;
+            });
+          }
+        }
+      },
+    );
   }
 
   void sendMessage() {
-    if (controller.text.trim().isEmpty) return;
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
 
     setState(() {
-      messages.add('You: ${controller.text.trim()}');
-      messages.add('HB: AI connection coming soon, sir!');
+      messages.add('You: $text');
+      messages.add('HB: AI connection coming soon!');
       controller.clear();
     });
+  }
+
+  @override
+  void dispose() {
+    speech.stop();
+    tts.stop();
+    controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -177,7 +184,6 @@ class _JarvisHomeState extends State<JarvisHome> {
         child: Column(
           children: [
             const SizedBox(height: 30),
-
             const Text(
               'H B   A I',
               style: TextStyle(
@@ -187,9 +193,7 @@ class _JarvisHomeState extends State<JarvisHome> {
                 letterSpacing: 5,
               ),
             ),
-
             const SizedBox(height: 8),
-
             const Text(
               'YOUR PERSONAL AI ASSISTANT',
               style: TextStyle(
@@ -197,9 +201,7 @@ class _JarvisHomeState extends State<JarvisHome> {
                 letterSpacing: 2,
               ),
             ),
-
             const SizedBox(height: 45),
-
             GestureDetector(
               onTap: toggleAssistant,
               child: AnimatedContainer(
@@ -210,14 +212,14 @@ class _JarvisHomeState extends State<JarvisHome> {
                   shape: BoxShape.circle,
                   color: const Color(0xFF09182E),
                   border: Border.all(
-                    color: isAwake
+                    color: isListening
                         ? Colors.greenAccent
                         : Colors.cyanAccent,
                     width: 3,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: isAwake
+                      color: isListening
                           ? Colors.greenAccent.withOpacity(0.4)
                           : Colors.cyanAccent.withOpacity(0.4),
                       blurRadius: 35,
@@ -227,7 +229,7 @@ class _JarvisHomeState extends State<JarvisHome> {
                 ),
                 child: Center(
                   child: Text(
-                    isAwake ? 'HB' : 'AI',
+                    isListening ? 'HB' : 'AI',
                     style: const TextStyle(
                       fontSize: 60,
                       color: Colors.cyanAccent,
@@ -237,31 +239,24 @@ class _JarvisHomeState extends State<JarvisHome> {
                 ),
               ),
             ),
-
             const SizedBox(height: 25),
-
             Text(
-              isListening
-                  ? 'HB IS LISTENING'
-                  : isAwake
-                      ? 'HB IS AWAKE'
-                      : 'HB IS STANDBY',
+              isListening ? 'HB IS LISTENING' : 'HB IS STANDBY',
               style: TextStyle(
-                color: isAwake
+                color: isListening
                     ? Colors.greenAccent
                     : Colors.cyanAccent,
                 fontSize: 18,
                 letterSpacing: 3,
               ),
             ),
-
             const SizedBox(height: 20),
-
-            const Text(
-              'Tap the AI core to activate',
-              style: TextStyle(color: Colors.white54),
+            Text(
+              isListening
+                  ? 'Speak now... Tap to stop'
+                  : 'Tap the AI core to activate',
+              style: const TextStyle(color: Colors.white54),
             ),
-
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
@@ -280,7 +275,6 @@ class _JarvisHomeState extends State<JarvisHome> {
                 },
               ),
             ),
-
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -288,14 +282,11 @@ class _JarvisHomeState extends State<JarvisHome> {
                   Expanded(
                     child: TextField(
                       controller: controller,
-                      style: const TextStyle(
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         hintText: 'Talk to HB...',
-                        hintStyle: const TextStyle(
-                          color: Colors.white54,
-                        ),
+                        hintStyle:
+                            const TextStyle(color: Colors.white54),
                         filled: true,
                         fillColor: const Color(0xFF101D30),
                         border: OutlineInputBorder(
@@ -304,9 +295,7 @@ class _JarvisHomeState extends State<JarvisHome> {
                       ),
                     ),
                   ),
-
                   const SizedBox(width: 10),
-
                   IconButton(
                     onPressed: sendMessage,
                     icon: const Icon(
