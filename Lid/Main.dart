@@ -82,8 +82,13 @@ void initState() {
     },
   );
     }
-    Future<void> speak(String text) async {
-  await flutterTts.setLanguage("en-US");
+    Future<void> speak(String text, {bool tamil = false}) async {
+  if (tamil) {
+    await flutterTts.setLanguage("ta-IN");
+  } else {
+    await flutterTts.setLanguage("en-US");
+  }
+
   await flutterTts.setSpeechRate(0.45);
   await flutterTts.speak(text);
     }
