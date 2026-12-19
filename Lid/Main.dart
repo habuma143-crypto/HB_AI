@@ -76,8 +76,11 @@ void initState() {
     isListening = false;
   });
 
-  speak("Yes, I am listening. How can I help you?");
-      }
+  if (isTamil(command)) {
+  speak("வணக்கம்! நான் கேட்கிறேன்.", tamil: true);
+} else {
+  speak("Hello! I am listening.", tamil: false);
+  }      }
       }
     },
   );
