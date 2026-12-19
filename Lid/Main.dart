@@ -41,36 +41,40 @@ void initState() {
   var status = await Permission.microphone.request();
 
   if (status.isGranted) {
-    startListening();
-  } else {
-    debugPrint("Microphone permission denied");
-  }
-  }
-  final TextEditingController controller = TextEditingController();
-  final List<String> messages = [];
-void startListening() async {
-  bool available = await speech.initialize();
+    void startListening() async {
+  bool available = await speech.initialize(
+    onStatus: (status) {
+      debugPrint("Speech status: $status");
+    },
+    onError: (error) {
+      debugPrint("Speech error: $error");
+    },
+  );
 
-  if (available) {
-    setState(() {
-      isListening = true;
-    });
+  if (!available) return;
 
-    speech.listen(
-      onResult: (result) {
-        String command = result.recognizedWords.toLowerCase();
+  setState(() {
+    isListening = true;
+  });
 
-        if (command.contains("hb")) {
-          setState(() {
-            isAwake = true;
-          });
+  speech.listen(
+    listenFor: const Duration(seconds: 30),
+    pauseFor: const Duration(seconds: 3),
+    onResult: (result) {
+      String command =
+          result.recognizedWords.toLowerCase().trim();
 
-          speech.stop();
-        }
-      },
-    );
-  }
-}
+      if (command.contains("hb")) {
+        speech.stop();
+
+        setState(() {
+          isAwake = true;
+          isListening = false;
+        });
+      }
+    },
+  );
+    }
   void toggleAssistant() {
     setState(() {
       isAwake = !isAwake;
