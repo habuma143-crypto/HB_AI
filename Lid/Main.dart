@@ -31,6 +31,15 @@ class _JarvisHomeState extends State<JarvisHome> {
   bool isAwake = false;
   final stt.SpeechToText speech = stt.SpeechToText();
 bool isListening = false;
+  Future<void> requestMicPermission() async {
+  var status = await Permission.microphone.request();
+
+  if (status.isGranted) {
+    startListening();
+  } else {
+    debugPrint("Microphone permission denied");
+  }
+  }
   final TextEditingController controller = TextEditingController();
   final List<String> messages = [];
 void startListening() async {
