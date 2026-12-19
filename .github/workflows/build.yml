@@ -24,6 +24,11 @@ jobs:
           flutter create --platforms=android --project-name hb_ai /tmp/hb_ai
           cp -r /tmp/hb_ai/android ./android
 
+      
+      - name: Add Microphone Permission
+        run: |
+          python3 -c "p='android/app/src/main/AndroidManifest.xml'; s=open(p).read(); s=s.replace('<application', '<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>\n    <application', 1); open(p,'w').write(s)"
+
       - name: Install Dependencies
         run: flutter pub get
 
