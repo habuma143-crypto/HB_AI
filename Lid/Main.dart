@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:permission_handler/permission_handler.dart';
 void main() {
@@ -31,6 +32,7 @@ class _JarvisHomeState extends State<JarvisHome> {
   bool isAwake = false;
   final stt.SpeechToText speech = stt.SpeechToText();
 bool isListening = false;
+  
   @override
 void initState() {
   super.initState();
