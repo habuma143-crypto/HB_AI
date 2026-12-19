@@ -32,6 +32,7 @@ class _JarvisHomeState extends State<JarvisHome> {
   bool isAwake = false;
   final stt.SpeechToText speech = stt.SpeechToText();
 bool isListening = false;
+  final FlutterTts flutterTts = FlutterTts();
   
   @override
 void initState() {
