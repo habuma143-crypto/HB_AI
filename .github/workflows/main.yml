@@ -50,6 +50,13 @@ jobs:
 
           p.write_text(s)
           PY
+          
+      - name: Verify Microphone Permission
+        run: |
+          echo "Checking AndroidManifest.xml..."
+          cat android/app/src/main/AndroidManifest.xml
+          grep -n "RECORD_AUDIO" android/app/src/main/AndroidManifest.xml
+
 
       - name: Install dependencies
         run: flutter pub get
