@@ -12,15 +12,28 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Fix Flutter project files
+        run: |
+          if [ -f Pubspec.yaml ] && [ ! -f pubspec.yaml ]; then
+            mv Pubspec.yaml pubspec.yaml
+          fi
+
+          mkdir -p lib
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
       - name: Create Flutter project
+        run: flutter create --platforms=android,windows .
+
+      - name: Setup Main Dart file
         run: |
-          flutter create --platforms=android,windows .
-      
+          if [ -f Lid/Main.dart ]; then
+            cp Lid/Main.dart lib/main.dart
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
