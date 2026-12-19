@@ -92,6 +92,9 @@ void initState() {
   await flutterTts.setSpeechRate(0.45);
   await flutterTts.speak(text);
     }
+    bool isTamil(String text) {
+  return RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
+    }
   void toggleAssistant() {
     setState(() {
       isAwake = !isAwake;
