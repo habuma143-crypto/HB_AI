@@ -68,12 +68,15 @@ void initState() {
           result.recognizedWords.toLowerCase().trim();
 
       if (command.contains("hb")) {
-        speech.stop();
+  speech.stop();
 
-        setState(() {
-          isAwake = true;
-          isListening = false;
-        });
+  setState(() {
+    isAwake = true;
+    isListening = false;
+  });
+
+  speak("Yes, I am listening. How can I help you?");
+      }
       }
     },
   );
