@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:permission_handler/permission_handler.dart';
+
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const HBAIApp());
 }
 
@@ -30,86 +32,139 @@ class JarvisHome extends StatefulWidget {
 
 class _JarvisHomeState extends State<JarvisHome> {
   bool isAwake = false;
+  bool isListening = false;
+
   final stt.SpeechToText speech = stt.SpeechToText();
-bool isListening = false;
   final FlutterTts flutterTts = FlutterTts();
-  
+
+  final TextEditingController controller =
+      TextEditingController();
+
+  final List<String> messages = [];
+
   @override
-void initState() {
-  super.initState();
-
-  requestMicPermission();
-}
-  Future<void> requestMicPermission() async {
-  var status = await Permission.microphone.request();
-
-  if (status.isGranted) {
-    void startListening() async {
-  bool available = await speech.initialize(
-    onStatus: (status) {
-      debugPrint("Speech status: $status");
-    },
-    onError: (error) {
-      debugPrint("Speech error: $error");
-    },
-  );
-
-  if (!available) return;
-
-  setState(() {
-    isListening = true;
-  });
-
-  speech.listen(
-    listenFor: const Duration(seconds: 30),
-    pauseFor: const Duration(seconds: 3),
-    onResult: (result) {
-      String command =
-          result.recognizedWords.toLowerCase().trim();
-
-      if (command.contains("hb")) {
-  speech.stop();
-
-  setState(() {
-    isAwake = true;
-    speak("Yes, I am listening. How can I help you?");
-    isListening = false;
-  });
-
-  if (isTamil(command)) {
-  speak("வணக்கம்! நான் கேட்கிறேன்.", tamil: true);
-} else {
-  speak("Hello! I am listening.", tamil: false);
-  }      }
-      }
-    },
-  );
-    }
-    Future<void> speak(String text, {bool tamil = false}) async {
-  if (tamil) {
-    await flutterTts.setLanguage("ta-IN");
-  } else {
-    await flutterTts.setLanguage("en-US");
+  void initState() {
+    super.initState();
+    requestMicPermission();
   }
 
-  await flutterTts.setSpeechRate(0.45);
-  await flutterTts.speak(text);
+  @override
+  void dispose() {
+    controller.dispose();
+    speech.stop();
+    flutterTts.stop();
+    super.dispose();
+  }
+
+  Future<void> requestMicPermission() async {
+    await Permission.microphone.request();
+  }
+
+  Future<void> startListening() async {
+    var permission = await Permission.microphone.status;
+
+    if (!permission.isGranted) {
+      permission = await Permission.microphone.request();
     }
-    bool isTamil(String text) {
-  return RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
-    }
-  void toggleAssistant() {
+
+    if (!permission.isGranted) return;
+
+    bool available = await speech.initialize(
+      onStatus: (status) {
+        if (!mounted) return;
+        setState(() {
+          isListening = status == 'listening';
+        });
+      },
+      onError: (error) {
+        debugPrint('Speech error: $error');
+      },
+    );
+
+    if (!available) return;
+
     setState(() {
-      isAwake = !isAwake;
+      isAwake = true;
+      isListening = true;
     });
+
+    speech.listen(
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 3),
+      onResult: (result) async {
+        String command =
+            result.recognizedWords.toLowerCase().trim();
+
+        if (result.finalResult && command.isNotEmpty) {
+          if (mounted) {
+            setState(() {
+              messages.add('You: $command');
+            });
+          }
+
+          if (command.contains('hb')) {
+            await speech.stop();
+
+            if (!mounted) return;
+
+            setState(() {
+              isAwake = true;
+              isListening = false;
+            });
+
+            if (isTamil(command)) {
+              await speak(
+                'வணக்கம்! நான் கேட்கிறேன்.',
+                tamil: true,
+              );
+            } else {
+              await speak(
+                'Yes, I am listening. How can I help you?',
+              );
+            }
+          }
+        }
+      },
+    );
+  }
+
+  Future<void> speak(
+    String text, {
+    bool tamil = false,
+  }) async {
+    await flutterTts.setLanguage(
+      tamil ? 'ta-IN' : 'en-US',
+    );
+
+    await flutterTts.setSpeechRate(0.45);
+    await flutterTts.speak(text);
+  }
+
+  bool isTamil(String text) {
+    return RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
+  }
+
+  Future<void> toggleAssistant() async {
+    if (isListening) {
+      await speech.stop();
+
+      if (!mounted) return;
+
+      setState(() {
+        isListening = false;
+        isAwake = false;
+      });
+    } else {
+      await startListening();
+    }
   }
 
   void sendMessage() {
     if (controller.text.trim().isEmpty) return;
 
     setState(() {
-      messages.add("You: ${controller.text.trim()}");
-      messages.add("HB: AI connection coming soon, sir!");
+      messages.add('You: ${controller.text.trim()}');
+      messages.add('HB: AI connection coming soon, sir!');
       controller.clear();
     });
   }
@@ -124,7 +179,7 @@ void initState() {
             const SizedBox(height: 30),
 
             const Text(
-              "H B   A I",
+              'H B   A I',
               style: TextStyle(
                 fontSize: 32,
                 color: Colors.cyanAccent,
@@ -136,7 +191,7 @@ void initState() {
             const SizedBox(height: 8),
 
             const Text(
-              "YOUR PERSONAL AI ASSISTANT",
+              'YOUR PERSONAL AI ASSISTANT',
               style: TextStyle(
                 color: Colors.blueGrey,
                 letterSpacing: 2,
@@ -172,7 +227,7 @@ void initState() {
                 ),
                 child: Center(
                   child: Text(
-                    isAwake ? "HB" : "AI",
+                    isAwake ? 'HB' : 'AI',
                     style: const TextStyle(
                       fontSize: 60,
                       color: Colors.cyanAccent,
@@ -186,7 +241,11 @@ void initState() {
             const SizedBox(height: 25),
 
             Text(
-              isAwake ? "HB IS AWAKE" : "HB IS STANDBY",
+              isListening
+                  ? 'HB IS LISTENING'
+                  : isAwake
+                      ? 'HB IS AWAKE'
+                      : 'HB IS STANDBY',
               style: TextStyle(
                 color: isAwake
                     ? Colors.greenAccent
@@ -199,11 +258,9 @@ void initState() {
             const SizedBox(height: 20),
 
             const Text(
-              "Tap the AI core to activate",
+              'Tap the AI core to activate',
               style: TextStyle(color: Colors.white54),
             ),
-
-            const SizedBox(height: 20),
 
             Expanded(
               child: ListView.builder(
@@ -231,11 +288,14 @@ void initState() {
                   Expanded(
                     child: TextField(
                       controller: controller,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(
+                        color: Colors.white,
+                      ),
                       decoration: InputDecoration(
-                        hintText: "Talk to HB...",
-                        hintStyle:
-                            const TextStyle(color: Colors.white54),
+                        hintText: 'Talk to HB...',
+                        hintStyle: const TextStyle(
+                          color: Colors.white54,
+                        ),
                         filled: true,
                         fillColor: const Color(0xFF101D30),
                         border: OutlineInputBorder(
