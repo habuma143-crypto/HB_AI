@@ -17,7 +17,6 @@ jobs:
           if [ -f Pubspec.yaml ] && [ ! -f pubspec.yaml ]; then
             mv Pubspec.yaml pubspec.yaml
           fi
-
           mkdir -p lib
 
       - name: Setup Flutter
@@ -33,6 +32,24 @@ jobs:
           if [ -f Lid/Main.dart ]; then
             cp Lid/Main.dart lib/main.dart
           fi
+
+      - name: Add Microphone Permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+
+          permission = '''    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.INTERNET"/>
+          '''
+
+          if "RECORD_AUDIO" not in s:
+              s = s.replace("<application", permission + "<application", 1)
+
+          p.write_text(s)
+          PY
 
       - name: Install dependencies
         run: flutter pub get
